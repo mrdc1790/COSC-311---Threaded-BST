@@ -75,6 +75,11 @@ public class ThreadedIndexTest {
         database.insert("40", "Cameron", "Hill");
         check(database.find("00040") == root, "Free row wasn't reused");
         check(database.getNumElems() == 3, "Incorrect active record count");
+        database.insert("00040", "Other", "Person");
+        check(database.getNumElems() == 3, "Duplicate ID consumed another row");
+        check(!database.getFirstNameIndex().search("Other"), "Duplicate ID changed a name index");
+        check(database.deleteRecord("40") == root && database.find("00040") == -1,
+              "Duplicate ID survived deletion");
     }
 
     public static void main(String[] args) {

@@ -80,15 +80,9 @@ public class Database {
         lastName = lastName.trim();
         IDtoBeEntered = IDtoBeEntered.trim();
         IDtoBeEntered = verifyAndFormatID(IDtoBeEntered);
-        while (search(IDtoBeEntered)) {
-            Scanner scnr = new Scanner(System.in);
-            if (find(IDtoBeEntered) == -1){
-                IDtoBeEntered = scnr.nextLine();
-            } else {
-                System.out.print("The ID "+ IDtoBeEntered + " is already in use.\n");
-                break;
-            }
-            System.out.println();
+        if (search(IDtoBeEntered)) {
+            System.out.println("The ID " + IDtoBeEntered + " is already in use.");
+            return;
         }
         DatabaseRecord record = new DatabaseRecord(IDtoBeEntered, firstName, lastName);
         int indexToInsertAt;

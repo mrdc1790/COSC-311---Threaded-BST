@@ -7,6 +7,7 @@ Java data structures coursework on indexing student records with a threaded bina
 Deletion preserves ascending and descending links when removing roots, leaves,
 or nodes with children. The database uses the row number to remove the matching
 first- and last-name entries when multiple records share a name.
+Duplicate IDs are rejected before modifying any index.
 
 Run the regression check from the repository root in PowerShell:
 
