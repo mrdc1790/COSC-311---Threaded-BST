@@ -1,3 +1,5 @@
+import java.util.Locale;
+
 public class BST_OrderedIndex {
     private int numElems;
     private BST_IndexRecord head, tail, rover;
@@ -71,203 +73,128 @@ public class BST_OrderedIndex {
         numElems++;
     }
 
-    public void deleteRecord_CaseA(String dataToDelete) {
-        BST_IndexRecord record = find(dataToDelete);
-        BST_IndexRecord parentNode = findPrevious(dataToDelete);
-        if (parentNode.getLeftChild().getKey().toUpperCase().equals(dataToDelete.toUpperCase())) {
-            parentNode.isLeftAThread = true;
-            parentNode.leftChild = null;
-        } else if (!record.getRightChild().isLeftAThread() && record.equals(rover.getRightChild().getLeftChild())) {
-            parentNode = record.getRightChild();
-            parentNode.setLeftChildAsThread(parentNode);
+    public void deleteRecord_CaseA(String key) {
+        BST_IndexRecord node = find(key);
+        if (node != null && node.hasNoChildren()) {
+            deleteRecord(key, node.getWhere());
+        }
+    }
+
+    public void deleteRecord_CaseB(String key) {
+        BST_IndexRecord node = find(key);
+        if (node != null && !node.hasNoChildren() && !node.hasTwoChildren()) {
+            deleteRecord(key, node.getWhere());
+        }
+    }
+
+    public void deleteRecord(String key) {
+        BST_IndexRecord node = find(key);
+        if (node != null) {
+            deleteRecord(key, node.getWhere());
+        }
+    }
+
+    // Several database rows can have the same first or last name.
+    public void deleteRecord(String key, int where) {
+        String normalized = key.toLowerCase(Locale.ROOT);
+        BST_IndexRecord parent = null;
+        BST_IndexRecord node = rover;
+        while (node != null) {
+            int comparison = normalized.compareTo(node.getKey());
+            if (comparison == 0 && where == node.getWhere()) {
+                remove(node, parent);
+                return;
+            }
+            parent = node;
+            node = childInDirection(node, comparison);
+        }
+    }
+
+    private void remove(BST_IndexRecord node, BST_IndexRecord parent) {
+        if (node.hasTwoChildren()) {
+            // The rightmost entry of the left subtree has at most one child.
+            BST_IndexRecord predecessorParent = node;
+            BST_IndexRecord predecessor = node.getLeftChild();
+            while (predecessor.hasRightChild()) {
+                predecessorParent = predecessor;
+                predecessor = predecessor.getRightChild();
+            }
+            node.copyEntryFrom(predecessor);
+            node = predecessor;
+            parent = predecessorParent;
+        }
+
+        BST_IndexRecord before = previous(node);
+        BST_IndexRecord after = next(node);
+        BST_IndexRecord replacement = node.hasLeftChild() ? node.getLeftChild()
+                : node.hasRightChild() ? node.getRightChild() : null;
+
+        if (parent == null) {
+            rover = replacement;
+        } else if (parent.hasLeftChild() && parent.getLeftChild() == node) {
+            if (replacement != null) {
+                parent.setLeftChild(replacement);
+            } else {
+                parent.setLeftChildAsThread(before == node ? parent : before);
+            }
+        } else if (replacement != null) {
+            parent.setRightChild(replacement);
         } else {
-            System.err.println("Error: Delete() in BST_OrderedIndex for hasNoChildren");
+            parent.setRightChildAsThread(after == node ? parent : after);
         }
-        if (record.isTheHead()) head = parentNode;
-        if (record.isTheTail()) tail = parentNode;
+
+        if (before != node && before.isRightAThread() && before.getRightChild() == node) {
+            before.setRightChildAsThread(after == node ? before : after);
+        }
+        if (after != node && after.isLeftAThread() && after.getLeftChild() == node) {
+            after.setLeftChildAsThread(before == node ? after : before);
+        }
+        if (head == node) head = after == node ? null : after;
+        if (tail == node) tail = before == node ? null : before;
+        numElems--;
     }
 
-    public void deleteRecord_CaseB(String dataToDelete) {
-        BST_IndexRecord record = find(dataToDelete);
-        BST_IndexRecord parentNode = findPrevious(dataToDelete);
+    public static BST_IndexRecord next(BST_IndexRecord node) {
+        if (node.isRightAThread()) return node.getRightChild();
+        node = node.getRightChild();
+        while (node.hasLeftChild()) node = node.getLeftChild();
+        return node;
     }
 
-    // used to delete an entry from the LinkedList
-    public void deleteRecord(String dataToDelete) {
-        if (numElems == 0) ;
-        else if (numElems == 1) {
-            if (rover.getKey().equals(dataToDelete)) {
-                head = null;
-                tail = null;
-                rover = null;
-            }
-        } else {
-            BST_IndexRecord rightTraversalNode = null;
-            BST_IndexRecord record = find(dataToDelete);
-            if (record == null) return;
-            if (record.hasNoChildren()) {
-                deleteRecord_CaseA(dataToDelete);
-            } else if ((record.hasRightChild() || record.hasLeftChild()) && !record.hasTwoChildren()) {
-                deleteRecord_CaseB(dataToDelete);
-            }
-                /*
-                else if (record.hasTwoChildren()) { ///CODE TO FIX
-                rightTraversalNode = record.getRightChild();
-                BST_IndexRecord next = rightTraversalNode;
-                BST_IndexRecord leftTraversalNode = record.getLeftChild();
-
-                while (!rightTraversalNode.isRightAThread()) rightTraversalNode = rightTraversalNode.getRightChild();
-                while (!leftTraversalNode.isLeftAThread()) leftTraversalNode = leftTraversalNode.getLeftChild();
-                while (!next.isLeftAThread()) next = next.getLeftChild();
-                boolean parentNodeCheck = false;
-                while (!parentNodeCheck) {
-                    if (leftTraversalNode.isLeftAThread() && !leftTraversalNode.getLeftChild().isRightAThread() && record.equals(leftTraversalNode.getLeftChild().getRightChild())) {
-                        //record is rightChild of parentNode
-                        parentNode = leftTraversalNode.getLeftChild();
-                        parentNode.setRightChild(next);
-                        next.setLeftChild(record.getLeftChild()); //A
-                        //if statement on if children have children; check threads, repoint threads
-                        record.getLeftChild().setRightChildAsThread(next);//B
-                        parentNodeCheck = true;
-                    } else if (rightTraversalNode.isRightAThread() && !rightTraversalNode.getRightChild().isLeftAThread() && record.equals(rightTraversalNode.getRightChild().getLeftChild())) {
-                        //record is leftChild of parentNode
-                        parentNode = rightTraversalNode.getRightChild();
-                        parentNode.setLeftChild(next);
-                        next.setLeftChild(record.getLeftChild());//A
-                        //if statement on if children have children; check threads, repoint threads
-                        if (record.getLeftChild().hasRightChild()) {
-                            BST_IndexRecord leftNodeToThread = record.getLeftChild().getRightChild();
-                            while (!leftNodeToThread.isRightAThread())
-                                leftNodeToThread = leftNodeToThread.getRightChild();
-                            leftNodeToThread.setRightChildAsThread(next);
-                        }
-                        if (record.getRightChild().hasLeftChild()) {
-                            BST_IndexRecord rightNodeToThread = record.getLeftChild().getRightChild();
-                            while (!rightNodeToThread.isLeftAThread())
-                                rightNodeToThread = rightNodeToThread.getLeftChild();
-                            rightNodeToThread.setLeftChildAsThread(next);
-                        }
-                        record.getLeftChild().setRightChildAsThread(next);//B
-                        parentNodeCheck = true;
-                    } else {
-                        System.err.println("OrderedIndex delete() hasTwoChildren case");
-                        parentNodeCheck = true;
-                    }
-                }
-            } else if (record.hasLeftChild()) {
-                rightTraversalNode = record.getLeftChild();
-                boolean parentNodeCheck = false;
-                while (!parentNodeCheck) {
-                    if (rightTraversalNode.isLeftAThread() && !rightTraversalNode.getLeftChild().isRightAThread() && record.equals(rightTraversalNode.getLeftChild().getRightChild())) {
-                        //record is rightChild of parentNode
-                        parentNode = rightTraversalNode.getLeftChild();
-                        parentNode.setRightChild(record.getLeftChild());
-                        parentNodeCheck = true;
-                    } else if (rightTraversalNode.isRightAThread() && record.equals(rightTraversalNode.getRightChild().getRightChild().getLeftChild())) {
-                        //record is leftChild of parentNode
-                        parentNode = record.getRightChild();
-                        parentNode.setLeftChild(record.getLeftChild());
-                        parentNodeCheck = true;
-                    } else {
-                        rightTraversalNode = rightTraversalNode.getLeftChild();
-                    }
-                }
-                if (record.isTheTail()) {
-                    tail = record.getLeftChild();
-                    record.getLeftChild().setRightChildAsThread(record.getLeftChild());
-                } else record.getLeftChild().setRightChildAsThread(record.getRightChild());
-            } else if (record.hasRightChild()) {
-                rightTraversalNode = record.getRightChild();
-                boolean parentNodeCheck = false;
-                while (!parentNodeCheck) {
-                    if (rightTraversalNode.isRightAThread() && !rightTraversalNode.getRightChild().isLeftAThread() && record.equals(rightTraversalNode.getRightChild().getLeftChild())) {
-                        //record is leftChild of parentNode
-                        parentNode = rightTraversalNode.getRightChild();
-                        parentNode.setLeftChild(record.getRightChild());
-                        parentNodeCheck = true;
-                    } else if (rightTraversalNode.isLeftAThread() && !record.getLeftChild().isRightAThread() && record.equals(record.getLeftChild().getRightChild())) {
-                        parentNode = record.getLeftChild();
-                        parentNode.setRightChild(record.getRightChild());
-                        parentNodeCheck = true;
-                    } else rightTraversalNode = rightTraversalNode.getRightChild();
-                }
-                if (record.isTheHead()) {
-                    head = record.getRightChild();
-                    rightTraversalNode.setLeftChildAsThread(rightTraversalNode);
-                } else rightTraversalNode.setLeftChildAsThread(parentNode);
-            }
-        }*/
-            }
-            numElems--;
-        }
-
-    public static BST_IndexRecord next(BST_IndexRecord ptr){
-        if (ptr.isRightAThread() == true) return ptr.rightChild;
-        else {
-            ptr = ptr.rightChild;
-            while (ptr.isLeftAThread() == false) ptr = ptr.leftChild;
-        }
-        return ptr;
+    private static BST_IndexRecord previous(BST_IndexRecord node) {
+        if (node.isLeftAThread()) return node.getLeftChild();
+        node = node.getLeftChild();
+        while (node.hasRightChild()) node = node.getRightChild();
+        return node;
     }
 
-    public BST_IndexRecord find(String dataToFind){
-        BST_IndexRecord record = null;
-        if (this.isEmpty());
-        else{
-            BST_IndexRecord currentRecord = rover;
-            boolean recordIsFound = false;
-            while (!recordIsFound){
-                if (currentRecord.getKey().toUpperCase().equals(dataToFind.toUpperCase())){
-                    record = currentRecord;
-                    recordIsFound = true;
-                } else if (currentRecord.getKey().toUpperCase().compareTo(dataToFind.toUpperCase()) < 0){
-                    if (currentRecord.isRightAThread()) break;
-                    currentRecord = currentRecord.getRightChild();
-                } else {
-                    if (currentRecord.isLeftAThread()) break;
-                    currentRecord = currentRecord.getLeftChild();
-                }
-            }
+    private static BST_IndexRecord childInDirection(BST_IndexRecord node, int comparison) {
+        if (comparison > 0) return node.hasRightChild() ? node.getRightChild() : null;
+        return node.hasLeftChild() ? node.getLeftChild() : null;
+    }
+
+    public BST_IndexRecord find(String dataToFind) {
+        String key = dataToFind.toLowerCase(Locale.ROOT);
+        BST_IndexRecord node = rover;
+        while (node != null) {
+            int comparison = key.compareTo(node.getKey());
+            if (comparison == 0) return node;
+            node = childInDirection(node, comparison);
         }
-        return record;
+        return null;
     }
 
     public BST_IndexRecord findPrevious(String dataToFind) {
-        BST_IndexRecord ptr = null;
-        if (this.isEmpty()) ;
-        else {
-            BST_IndexRecord currentRecord = rover;
-            boolean recordIsFound = false;
-            while (!recordIsFound) {
-                if (currentRecord.getKey().toUpperCase().compareTo(dataToFind.toUpperCase()) < 0) {
-                    currentRecord = currentRecord.getRightChild();
-                    if ((currentRecord.getLeftChild().isRightAThread() || currentRecord.getLeftChild().isLeftAThread()) && currentRecord.getLeftChild().getKey().toUpperCase().equals(dataToFind.toUpperCase())) {
-                        ptr = currentRecord;
-                        recordIsFound = true;
-                    } else if (currentRecord.getRightChild().isRightAThread() || currentRecord.getRightChild().isLeftAThread()){
-                        currentRecord = currentRecord.getRightChild();
-                        if ((currentRecord.getLeftChild().getKey().toUpperCase().equals(dataToFind.toUpperCase()) || currentRecord.getRightChild().getKey().toUpperCase().equals((dataToFind.toUpperCase())))){
-                            ptr = currentRecord;
-                            recordIsFound = true;
-                        }
-                    }
-                } else {
-                    if (currentRecord.getKey().compareTo(dataToFind) < 0) {
-                        currentRecord = currentRecord.getRightChild();
-                        if (currentRecord.getLeftChild().isLeftAThread() && currentRecord.getLeftChild().getKey().toUpperCase().equals(dataToFind.toUpperCase())) {
-                            ptr = currentRecord;
-                            break;
-                        }
-                    }
-                    currentRecord = currentRecord.getLeftChild();
-                    if (currentRecord.getLeftChild().isLeftAThread() && currentRecord.getLeftChild().getKey().toUpperCase().equals(dataToFind.toUpperCase())) {
-                        ptr = currentRecord;
-                        break;
-                    }
-                }
-            }
+        String key = dataToFind.toLowerCase(Locale.ROOT);
+        BST_IndexRecord node = rover;
+        BST_IndexRecord parent = null;
+        while (node != null) {
+            int comparison = key.compareTo(node.getKey());
+            if (comparison == 0) return parent;
+            parent = node;
+            node = childInDirection(node, comparison);
         }
-        return ptr;
+        return null;
     }
 
     public boolean search (String dataToSearchFor){

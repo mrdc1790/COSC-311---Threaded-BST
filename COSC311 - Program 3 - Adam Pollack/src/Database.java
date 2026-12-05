@@ -45,18 +45,15 @@ public class Database {
     //used to delete an entry
     public int deleteRecord(String idDeleted){
         idDeleted = verifyAndFormatID(idDeleted);
-        int indexOfDeletedRecord;
-        try {
-            //indexOfDeletedRecord = this.find(idDeleted)
-            indexOfDeletedRecord = this.find(idDeleted);
-            deletedIndex.addIndex(indexOfDeletedRecord);
+        int indexOfDeletedRecord = this.find(idDeleted);
+        if (indexOfDeletedRecord >= 0) {
             DatabaseRecord databaseRecordToDelete = myDB[indexOfDeletedRecord];
-            IDIndex.deleteRecord(databaseRecordToDelete.getID());
-            firstNameIndex.deleteRecord(databaseRecordToDelete.getFirstName());
-            lastNameIndex.deleteRecord(databaseRecordToDelete.getLastName());
+            IDIndex.deleteRecord(databaseRecordToDelete.getID(), indexOfDeletedRecord);
+            firstNameIndex.deleteRecord(databaseRecordToDelete.getFirstName(), indexOfDeletedRecord);
+            lastNameIndex.deleteRecord(databaseRecordToDelete.getLastName(), indexOfDeletedRecord);
+            myDB[indexOfDeletedRecord] = null;
+            deletedIndex.addIndex(indexOfDeletedRecord);
             numElems--;
-        } catch (Exception e) {
-            indexOfDeletedRecord = -1;
         }
         System.out.println(indexOfDeletedRecord);
         return indexOfDeletedRecord;

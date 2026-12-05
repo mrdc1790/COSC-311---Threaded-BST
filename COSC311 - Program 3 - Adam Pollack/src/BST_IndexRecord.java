@@ -1,3 +1,5 @@
+import java.util.Locale;
+
 public class BST_IndexRecord implements Comparable<BST_IndexRecord> {
     public BST_IndexRecord rightChild, leftChild;
     public boolean isRightAThread, isLeftAThread;
@@ -10,7 +12,7 @@ public class BST_IndexRecord implements Comparable<BST_IndexRecord> {
         leftChild = this;
         isRightAThread = true;
         isLeftAThread = true;
-        this.key = key.toLowerCase();
+        this.key = key.toLowerCase(Locale.ROOT);
         this.where = where;
     }
 
@@ -22,6 +24,11 @@ public class BST_IndexRecord implements Comparable<BST_IndexRecord> {
     //method to return the placement within the LinkedList Index for that particular field
     public int getWhere(){
         return where;
+    }
+
+    void copyEntryFrom(BST_IndexRecord source) {
+        key = source.key;
+        where = source.where;
     }
 
     //method to return the next node placement
